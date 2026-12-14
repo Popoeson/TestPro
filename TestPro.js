@@ -73,7 +73,7 @@ mongoose.connect(MONGO_URI, {
 // ✅ SCHEMAS
 const studentSchema = new mongoose.Schema({
   name: String,
-  matric: { type: String, unique: true },
+//  matric: { type: String, unique: true },
   department: String,
   level: String,
   phone: String,
@@ -92,7 +92,7 @@ const examSchema = new mongoose.Schema({
 });
 
 const submissionSchema = new mongoose.Schema({
-  matric: { type: String, required: true },
+  email: { type: String, required: true },
   name: { type: String, required: true },
   department: { type: String, required: true },
   courseCode: { type: String, required: true },
@@ -109,7 +109,7 @@ const questionSchema = new mongoose.Schema({
 });
 
 const resultSchema = new mongoose.Schema({
-  studentMatric: String,
+  studentEmail: String,
   courseCode: String,
   score: Number,          
   total: Number,          
@@ -128,7 +128,7 @@ const scheduledSchema = new mongoose.Schema({
   name: String,
   department: String,
   level: String,
-  matric: { type: String, unique: true },
+  email: { type: String, unique: true },
 });
 
 const sessionSchema = new mongoose.Schema({
@@ -660,20 +660,20 @@ async function processNextSubmission() {
   activeSubmissions++;
 
   try {
-    const { matric, name, department, courseCode, answers } = req.body;
+    const { email, name, department, courseCode, answers } = req.body;
 
-    if (!matric || !courseCode || typeof answers !== "object") {
+    if (!email || !courseCode || typeof answers !== "object") {
       return res.status(400).json({ message: "Missing or invalid submission data." });
     }
 
     // ✅ Check if already submitted
-    const existing = await Submission.findOne({ matric, courseCode });
+    const existing = await Submission.findOne({ email, courseCode });
     if (existing) {
       return res.status(409).json({ message: "Submission already exists." });
     }
 
     // ✅ Save raw submission
-    await Submission.create({ matric, name, department, courseCode, answers, submittedAt: new Date() });
+    await Submission.create({ email, name, department, courseCode, answers, submittedAt: new Date() });
 
     // ✅ Get questions and score
     const questions = await Question.find({ courseCode });
@@ -689,10 +689,10 @@ async function processNextSubmission() {
     const totalScore = score + caScore;
 
     // ✅ Save to Result model
-    const resultExists = await Result.findOne({ studentMatric: matric, courseCode });
+    const resultExists = await Result.findOne({ studentEmail: email, courseCode });
     if (!resultExists) {
       await Result.create({
-        studentMatric: matric,
+        studentEmail: email,
         courseCode,
         score,
         total: questions.length,
@@ -800,12 +800,12 @@ app.post("/api/schedule/upload", cors(), scheduleUpload.single("file"), async (r
 
     const bulkOps = data.map((row) => ({
       updateOne: {
-        filter: { matric: row.matric },
+        filter: { email: row.email },
         update: {
           name: row.name,
           department: row.department,
           level: row.level,
-          matric: row.matric
+          email: row.email
         },
         upsert: true
       }
@@ -852,10 +852,10 @@ app.get("/api/results", async (req, res) => {
     const students = await Student.find();
 
     const enriched = results.map(result => {
-      const student = students.find(s => s.matric === result.studentMatric);
+      const student = students.find(s => s.email === result.studentMatric);
       return {
         name: student?.name || "Unknown",
-        matric: result.studentMatric,
+        email: result.studentEmail,
         department: student?.department || "Unknown",
         courseCode: result.courseCode,
         caScore: result.caScore || 0,
@@ -881,7 +881,7 @@ app.get("/api/results/download", async (req, res) => {
       const student = students.find(s => s.matric === sub.studentMatric);
       return {
         Name: student?.name || "",
-        Matric: sub.studentMatric,
+        Email: sub.studentEmail,
         Department: student?.department || "",
         CourseCode: sub.courseCode,
         CAScore: sub.caScore || 0,
@@ -895,7 +895,7 @@ app.get("/api/results/download", async (req, res) => {
       path: filePath,
       header: [
         { id: "Name", title: "Name" },
-        { id: "Matric", title: "Matric" },
+        { id: "Email", title: "Email" },
         { id: "Department", title: "Department" },
         { id: "CourseCode", title: "Course Code" },
         { id: "CAScore", title: "CA Score" },
