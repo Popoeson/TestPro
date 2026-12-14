@@ -326,10 +326,10 @@ app.post("/api/students/register", async (req, res) => {
 
 // Student Login
 app.post("/api/students/login", async (req, res) => {
-  let { matric, password } = req.body;
+  let { email, password } = req.body;
 
   // ✅ Convert to uppercase to handle case-insensitive matching
-  matric = matric.toUpperCase();
+  email = email.toUpperCase();
 
   // 1. ✅ Check session status
   const session = await SessionControl.findOne();
@@ -340,7 +340,7 @@ app.post("/api/students/login", async (req, res) => {
   // 2. ✅ Check student credentials
   const student = await Student.findOne({ matric, password });
   if (!student) {
-    return res.status(401).json({ message: "Invalid matric number or password." });
+    return res.status(401).json({ message: "Invalid email or password." });
   }
 
   // 3. ✅ Check if department/level is allowed
