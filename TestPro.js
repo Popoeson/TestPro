@@ -203,11 +203,10 @@ function getDepartmentAndLevelFromMatric(matric) {
       "01": "Accountancy",
       "02": "Biochemistry",
       "03": "Business Administration",
-      "04": "Computer Engineering",
-      "05": "Computer Science",
-      "06": "Electrical Engineering",
-      "07": "Mass Communication",
-      "08": "Microbiology"
+      "04": "Computer Science",
+      "05": "Electrical Engineering",
+      "06": "Mass Communication",
+      "07": "Microbiology"
     };
 
     return {
