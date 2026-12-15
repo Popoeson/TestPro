@@ -308,44 +308,52 @@ app.post("/api/students/register", async (req, res) => {
 
 // Student Login
 app.post("/api/students/login", async (req, res) => {
-  let { email, password } = req.body;
+  try {
+    let { email, password } = req.body;
 
-  // ✅ Convert to uppercase to handle case-insensitive matching
-  email = email.toLowerCase();
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required." });
+    }
 
-  // 1. ✅ Check session status
-  const session = await SessionControl.findOne();
-  if (!session || !session.sessionActive) {
-    return res.status(403).json({ message: "Exam session is not active. Please contact your admin." });
+    email = email.toLowerCase().trim();
+
+    // 1. Check session status
+    const session = await SessionControl.findOne();
+    if (!session || !session.sessionActive) {
+      return res.status(403).json({ message: "Exam session is not active. Please contact your admin." });
+    }
+
+    // 2. Check student credentials
+    const student = await Student.findOne({ email, password });
+    if (!student) {
+      return res.status(401).json({ message: "Invalid email or password." });
+    }
+
+    // 3. Check if department/level is allowed
+    const isAllowed = await AllowedGroup.findOne({
+      department: student.department,
+      level: student.level,
+      status: "allowed",
+    });
+    if (!isAllowed) {
+      return res.status(403).json({ message: "Your department and level is currently restricted from accessing the exam." });
+    }
+
+    // 4. Check if student is scheduled
+    const isScheduled = await ScheduledStudent.findOne({ email: student.email });
+    if (!isScheduled) {
+      return res.status(403).json({ message: "You are not scheduled for this exam." });
+    }
+
+    // 5. Passed all checks
+    studentSessions.add(student.email);
+
+    const { password: _pw, ...safeStudent } = student.toObject();
+    res.json({ message: "Login successful", student: safeStudent });
+  } catch (err) {
+    console.error("🚨 Login error:", err.message);
+    res.status(500).json({ message: "An error occurred. Please try again." });
   }
-
-  // 2. ✅ Check student credentials
-  const student = await Student.findOne({ matric, password });
-  if (!student) {
-    return res.status(401).json({ message: "Invalid email or password." });
-  }
-
-  // 3. ✅ Check if department/level is allowed
-  const isAllowed = await AllowedGroup.findOne({
-    department: student.department,
-    level: student.level,
-    status: 'allowed'
-  });
-
-  if (!isAllowed) {
-    return res.status(403).json({ message: "Your department and level is currently restricted from accessing the exam." });
-  }
-
-  // 4. ✅ Check if student is scheduled
-  const isScheduled = await ScheduledStudent.findOne({ matric: student.matric });
-
-  if (!isScheduled) {
-    return res.status(403).json({ message: "You are not scheduled for this exam." });
-  }
-
-  // 5. ✅ Passed all checks — allow login
-  studentSessions.add(matric);
-  res.json({ message: "Login successful", student });
 });
 
 // TEST Login route for load testing (no hashing)
