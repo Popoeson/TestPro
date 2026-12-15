@@ -259,16 +259,11 @@ function getDepartmentAndLevelFromMatric(matric) {
 }
 
   // Student Registration
-
 app.post("/api/students/register", async (req, res) => {
   try {
-    let { name, phone, email, password, confirmPassword, token, level, passport } = req.body;
+    const { name, department, phone, email, password, confirmPassword, token, level, passport } = req.body;
 
-    /* Convert matric to uppercase
-    matric = matric.toLowerCase();*/
-
-    // ✅ Validate all fields
-    if (!name || !phone || !email || !password || !confirmPassword || !passport || !token || !level) {
+    if (!name || !department || !phone || !email || !password || !confirmPassword || !passport || !token || !level) {
       return res.status(400).json({ message: "All fields and token are required." });
     }
 
@@ -276,26 +271,16 @@ app.post("/api/students/register", async (req, res) => {
       return res.status(400).json({ message: "Passwords do not match." });
     }
 
-    // ✅ Validate token
     const validToken = await Token.findOne({ token, status: "success" });
     if (!validToken) {
       return res.status(400).json({ message: "Invalid or already used token." });
     }
 
-    // ✅ Check duplicates
-    const existingStudent = await Student.findOne({ $or: [ { email }] });
+    const existingStudent = await Student.findOne({ email });
     if (existingStudent) {
-      return res.status(409).json({
-        message: existingStudent.email === email
-          ? "A student with this email already exists."
-          : "A student with this email already exists."
-      });
+      return res.status(409).json({ message: "A student with this email already exists." });
     }
 
-    /*✅ Department detection
-    const { department } = getDepartmentAndLevelFromMatric(matric);*/
-
-    // ✅ Save student with Cloudinary image URL
     const newStudent = new Student({
       name,
       department,
@@ -303,21 +288,19 @@ app.post("/api/students/register", async (req, res) => {
       phone,
       email,
       password,
-      passport, // now a Cloudinary URL
+      passport,
     });
 
     await newStudent.save();
 
-    // ✅ Mark token as used
     validToken.status = "used";
     await validToken.save();
 
     res.status(201).json({ message: "Student registered successfully." });
-
   } catch (err) {
     console.error("🚨 Registration error:", err.message);
     if (err.code === 11000) {
-      return res.status(409).json({ message: "Email or Matric already exists." });
+      return res.status(409).json({ message: "Email already exists." });
     }
     res.status(500).json({ message: "An error occurred. Please try again." });
   }
