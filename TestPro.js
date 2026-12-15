@@ -835,21 +835,25 @@ app.delete("/api/schedule/clear", async (req, res) => {
   }
 });
 
-  // ✅ Get JSON results with full score details
+  // Get JSON results with full score details
 app.get("/api/results", async (req, res) => {
   try {
     const results = await Result.find();
     const students = await Student.find();
 
+    const studentMap = new Map(
+      students.map(s => [s.email.toLowerCase(), s])
+    );
+
     const enriched = results.map(result => {
-      const student = students.find(s => s.email === result.studentMatric);
+      const student = studentMap.get((result.studentEmail || "").toLowerCase());
       return {
         name: student?.name || "Unknown",
         email: result.studentEmail,
         department: student?.department || "Unknown",
         courseCode: result.courseCode,
         caScore: result.caScore || 0,
-        score: result.score,
+        score: result.score || 0,
         totalScore: result.totalScore || (result.score || 0),
       };
     });
