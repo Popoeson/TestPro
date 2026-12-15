@@ -262,13 +262,13 @@ function getDepartmentAndLevelFromMatric(matric) {
 
 app.post("/api/students/register", async (req, res) => {
   try {
-    let { name, matric, phone, email, password, confirmPassword, token, level, passport } = req.body;
+    let { name, phone, email, password, confirmPassword, token, level, passport } = req.body;
 
-    // Convert matric to uppercase
-    matric = matric.toUpperCase();
+    /* Convert matric to uppercase
+    matric = matric.toLowerCase();*/
 
     // ✅ Validate all fields
-    if (!name || !matric || !phone || !email || !password || !confirmPassword || !passport || !token || !level) {
+    if (!name || !phone || !email || !password || !confirmPassword || !passport || !token || !level) {
       return res.status(400).json({ message: "All fields and token are required." });
     }
 
@@ -283,22 +283,21 @@ app.post("/api/students/register", async (req, res) => {
     }
 
     // ✅ Check duplicates
-    const existingStudent = await Student.findOne({ $or: [{ matric }, { email }] });
+    const existingStudent = await Student.findOne({ $or: [ { email }] });
     if (existingStudent) {
       return res.status(409).json({
-        message: existingStudent.matric === matric
-          ? "A student with this matric number already exists."
+        message: existingStudent.email === email
+          ? "A student with this email already exists."
           : "A student with this email already exists."
       });
     }
 
-    // ✅ Department detection
-    const { department } = getDepartmentAndLevelFromMatric(matric);
+    /*✅ Department detection
+    const { department } = getDepartmentAndLevelFromMatric(matric);*/
 
     // ✅ Save student with Cloudinary image URL
     const newStudent = new Student({
       name,
-      matric,
       department,
       level,
       phone,
@@ -329,7 +328,7 @@ app.post("/api/students/login", async (req, res) => {
   let { email, password } = req.body;
 
   // ✅ Convert to uppercase to handle case-insensitive matching
-  email = email.toUpperCase();
+  email = email.toLowerCase();
 
   // 1. ✅ Check session status
   const session = await SessionControl.findOne();
